@@ -1,3 +1,14 @@
+# Validation — 31 December 2026
+
+## Go API on Cloudflare Containers
+
+- Why: since 2026-11-14 Render Free answered Worker requests with 429, either `x-render-routing: hibernate-rate-limited` while asleep or `Cf-Mitigated: challenge`, sometimes with the API awake. The Go API was not the source
+- `pnpm deploy:cloudflare` now uses `wrangler.containers.jsonc`; `deploy:render` keeps the previous setup as the rollback. The container also receives the R2 settings, which the prepared config was missing: without them videos, covers and the trash would have been off
+- Gateway tests: only the settings the Go API reads reach the container, the Containers config supplies all of them and has no `API_ORIGIN`, and both configs serve the same Worker
+- The image (`linux/amd64`, 68 MB) run locally in Docker with `lite` limits (1/16 vCPU, 256 MB) and only the variables the Worker passes: healthy after 5.1 s, Neon and R2 configured, `/auth/me`, `/contents` and `/trash` → 401 without a session, a wrong login → 401 in about 2.7 s (0.6 s at 1/4 vCPU), 4 MiB memory, SIGTERM stops it in 0.6 s. Read-only: no session or content was created
+- Every step of `pnpm check` and `pnpm build` passed on Windows. `next build` stopped twice on its own security notice and passed when rerun: `pnpm audit` lists 7 moderate advisories for next 16.4.3, patched in 16.4.5. Not upgraded here
+- Not verified: any deploy, the container on Cloudflare, its real cold start, login or videos through it, a browser click-through, and the bill
+
 # Validation — 31 October 2026
 
 ## Confirm dialog follow-up

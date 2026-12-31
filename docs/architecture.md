@@ -10,7 +10,7 @@ Browser
                    → Neon PostgreSQL
 ```
 
-ช่วง MVP `/api/*` จะส่งไป Go บน Render แทน Container ดู [Deployment plan](deployment.md)
+Go บน Render Free เป็นทางย้อนกลับเมื่อ deploy ด้วย `wrangler.jsonc` ดู [Deployment plan](deployment.md)
 
 ใช้ pnpm workspace สำหรับ web/gateway และ Go module แยกสำหรับ backend
 Next.js เป็น UI อย่างเดียว ไม่มี Next.js route handlers, Server Actions หรือ runtime SSR
@@ -59,7 +59,7 @@ Production build ใช้ relative URL `/api/v1` ผ่าน Worker จึง�
 
 เมื่อไม่ตั้ง DATABASE_URL จะรัน foundation API โดยไม่สร้าง connection หากตั้งแล้วต้อง ping ผ่านก่อนรับ request
 runtime รองรับ Neon pooled URL; Goose ใช้ MIGRATION_DATABASE_URL แยกและต้องเป็น direct URL
-Cloudflare Worker ส่ง DATABASE_URL ที่ตั้งเป็น secret เข้า Container environment เท่านั้น ไม่ส่งเข้า frontend หรือ asset bundle
+Cloudflare Worker ส่ง DATABASE_URL และ R2 settings เข้า Container environment เท่านั้น (`apps/gateway/src/container-env.ts`) ไม่ส่งเข้า frontend หรือ asset bundle
 Goose ใช้ session-level advisory lock เพื่อกัน migration พร้อมกัน และไม่ถูกเรียกจาก API startup
 เมื่อไม่มี SQL files คำสั่ง migration จะไม่เชื่อมฐานข้อมูล; เมื่อมีแล้ว Goose อาจสร้างตารางเก็บ version แม้เป็นคำสั่ง status
 Schema แรกมี `users` และ `contents` (UUID, soft delete ด้วย `deleted_at`) ผู้ใช้ทุกคนเห็นเนื้อหาร่วมกัน;
@@ -68,7 +68,7 @@ Authentication: bcrypt (cost 12) + server-side sessions; ตาราง `sessio
 Cookie `infu_session` Path `/api` HttpOnly SameSite=Lax (Secure นอก development) อายุ 30 วัน ไม่มีการสมัคร
 Login ผิด 10 ครั้งใน 15 นาทีต่ออีเมลถูกบล็อกชั่วคราว (in-memory ต่อ instance)
 คำขอเขียนต้องเป็น JSON เพื่อกัน form ข้ามเว็บ; development อนุญาต CORS พร้อม credentials เฉพาะ localhost:3000
-เมื่อตั้ง `GATEWAY_SECRET` Go รับเฉพาะคำขอที่มี `X-Gateway-Secret` จาก Worker (ยกเว้น health)
+เมื่อตั้ง `GATEWAY_SECRET` (เฉพาะบน Render) Go รับเฉพาะคำขอที่มี `X-Gateway-Secret` จาก Worker (ยกเว้น health); Container ไม่มี URL สาธารณะจึงไม่ใช้
 
 วิดีโอ: ไฟล์อยู่ใน Cloudflare R2, ตาราง `media` เก็บ `object_key` (`media/<uuid>.<ext>`) ไม่เก็บ URL
 Browser อัปโหลดตรงเข้า R2 ด้วย presigned PUT (15 นาที, ลงนาม Content-Type และ Content-Length) แล้วเรียก
@@ -76,7 +76,7 @@ Browser อัปโหลดตรงเข้า R2 ด้วย presigned PUT
 ไฟล์ไม่ผ่าน Go/Render; ลบวิดีโอ = ลบ object ก่อนแล้ว soft delete แถว; ลบเนื้อหา = soft delete (เข้าถังขยะ) ไม่ลบวิดีโอ/ภาพปก
 ถังขยะ (`/trash`): เฉพาะเนื้อหา (ตัดสินใจ 2026-10-31) — กู้คืน = `deleted_at = NULL`; ลบถาวร = ลบ object ใน R2 ทุกตัว (ภาพปก + วิดีโอทุกสถานะ) ก่อน
 ถ้าลบไม่ได้แถวยังอยู่ในถังให้ลองใหม่ จากนั้น transaction `DELETE media` + `DELETE contents` (เฉพาะแถวที่ `deleted_at IS NOT NULL` เท่านั้น เนื้อหาที่ยังใช้อยู่ลบถาวรไม่ได้)
-ไม่มีการล้างอัตโนมัติ (Render ฟรีไม่มี cron และผู้ใช้เลือกล้างเอง); route ถังขยะเปิดเฉพาะเมื่อมี R2
+ไม่มีการล้างอัตโนมัติ (ผู้ใช้เลือกล้างเอง); route ถังขยะเปิดเฉพาะเมื่อมี R2
 ภาพปก: `contents.cover_key` (nullable, CHECK `covers/%`), object `covers/<content id>/<random>.<ext>` ชื่อใหม่ทุกครั้งกัน cache;
 flow POST (presigned PUT, JPG/PNG/WebP ≤ 10 MB) → PUT key (Go ตรวจว่า key เป็นของเนื้อหานั้นและ object เป็นภาพจริง) → ลบภาพเก่า; DELETE ลบทั้ง key และ object
 ตำแหน่งครอป: `cover_position_x/y` (smallint 0–100, default 50, ใช้เป็น CSS `object-position`) ตั้งด้วย PATCH; ภาพใหม่เริ่มที่กึ่งกลางเสมอ
@@ -89,8 +89,8 @@ S3 SDK ตั้ง checksum เป็น "when required" เพราะ browse
 ใช้ bucket `infu-media-prod` ทั้ง local และ production เพราะทั้งสองใช้ Neon ก้อนเดียว (token `infu-prod`, Object Read & Write เฉพาะ bucket)
 CORS ของ bucket อนุญาต production และ `http://localhost:3000`; `infu-media-dev` เลิกใช้แล้ว (เก็บไว้จนกว่าจะแยก DB สำหรับ dev)
 
-Container ใช้ fixed instance name เดียว จำกัดหนึ่ง instance และพักเมื่อไม่ใช้งาน 10 นาที
-Container helper รอ port พร้อม จากนั้นตรวจ health ก่อนส่ง request เดิม
+Container ใช้ fixed instance name เดียว จำกัดหนึ่ง instance (`lite`, APAC ให้ใกล้ Neon Singapore) และพักเมื่อไม่ใช้งาน 10 นาที
+Container helper รอ port พร้อม จากนั้นตรวจ health (รอได้ 30 วินาที เผื่อ container และ Neon ตื่นพร้อมกัน) ก่อนส่ง request เดิม
 Worker คืน 503 แบบไม่ cache ถ้า start/health/forward ล้มเหลว ไม่มีการ retry คำขอเขียนข้อมูลอัตโนมัติ
 Static assets ใช้ 404-page handling ไม่ fallback ทุก route ไปหน้าแรก
 ข้อมูลและ session ในอนาคตต้องเก็บภายนอก Container เพราะ lifecycle ไม่ใช่ durable storage ของแอป
@@ -107,7 +107,7 @@ cache ของ pnpm store และ Go modules เปิดอยู่
 
 ลำดับคำสั่งคือ `pnpm install --frozen-lockfile` แล้ว `pnpm check`
 (ESLint, TypeScript, gateway tests, `go vet`, Go tests) แล้ว `pnpm build`
-(static export, Go binaries, `wrangler deploy --dry-run`)
+(static export, Go binaries, `wrangler deploy --dry-run` ด้วย config ของ Containers โดยไม่ build image)
 workflow ไม่มี secret และไม่รันคำสั่งที่ต้องใช้ Cloudflare, Neon หรือ R2
 (`db:*`, `deploy:cloudflare`, preview) CI ไม่ deploy
 

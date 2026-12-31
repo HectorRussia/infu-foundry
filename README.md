@@ -25,16 +25,16 @@ pnpm dev
 กด Ctrl+C เพื่อหยุดทั้งสอง process ถ้าแก้ Go ให้หยุดแล้วรันใหม่ (ยังไม่มี Go hot reload)
 ฝั่ง Next.js มี hot reload ตามปกติ
 
-| คำสั่ง                    | หน้าที่                                                                                |
-| ------------------------- | -------------------------------------------------------------------------------------- |
-| `pnpm dev`                | Build และรัน Go พร้อม Next.js dev server                                               |
-| `pnpm dev:web`            | รัน frontend อย่างเดียว                                                                |
-| `pnpm dev:api`            | Build และรัน Go อย่างเดียว                                                             |
-| `pnpm check`              | ESLint, TypeScript, Go vet และ Go tests                                                |
-| `pnpm build`              | Export หน้าเว็บ, build Go binary และ bundle Worker แบบ dry-run                         |
-| `pnpm preview:cloudflare` | Build เว็บและรัน Workers + Container ในเครื่องที่ port 8787                            |
-| `pnpm preview:assets`     | ตรวจ Worker/static assets บน Windows โดยไม่รัน Container; API จะแสดงว่าเชื่อมต่อไม่ได้ |
-| `pnpm deploy:cloudflare`  | Build เว็บแล้ว deploy Worker แบบ Workers Free (ต้อง `wrangler login` ก่อน)             |
+| คำสั่ง                    | หน้าที่                                                                                  |
+| ------------------------- | ---------------------------------------------------------------------------------------- |
+| `pnpm dev`                | Build และรัน Go พร้อม Next.js dev server                                                 |
+| `pnpm dev:web`            | รัน frontend อย่างเดียว                                                                  |
+| `pnpm dev:api`            | Build และรัน Go อย่างเดียว                                                               |
+| `pnpm check`              | ESLint, TypeScript, Go vet และ Go tests                                                  |
+| `pnpm build`              | Export หน้าเว็บ, build Go binary และ bundle Worker แบบ dry-run                           |
+| `pnpm preview:cloudflare` | Build เว็บและรัน Workers + Container ในเครื่องที่ port 8787                              |
+| `pnpm preview:assets`     | ตรวจ Worker/static assets บน Windows โดยไม่รัน Container; API จะแสดงว่าเชื่อมต่อไม่ได้   |
+| `pnpm deploy:cloudflare`  | Build เว็บและ image ของ Go แล้ว deploy production (ต้องเปิด Docker และ `wrangler login`) |
 
 `pnpm build` ไม่ deploy และไม่ยืนยันว่า Docker image หรือ Containers รันได้จริง
 ใช้คำสั่ง preview เพื่อตรวจการทำงานครบเส้นทาง
@@ -81,12 +81,12 @@ docs/            ข้อตกลงสถาปัตยกรรมและ
 scripts/         Node.js scripts สำหรับ Windows/macOS/Linux
 .github/         GitHub Actions (job `check`) และ Dependabot
 .cursor/rules/   กติกา Cursor แยกตามหัวข้อ (สารบัญอยู่ที่ CLAUDE.md)
-render.yaml      Render Blueprint ของ Go API
+render.yaml      Render Blueprint ของ Go API (ทางย้อนกลับ)
 CLAUDE.md        สารบัญกติกาสำหรับ AI agents (AGENTS.md ชี้มาที่ไฟล์นี้)
 ```
 
 อ่านรายละเอียดและข้อตกลงรอบถัดไปใน [Architecture](docs/architecture.md)
-แผน hosting (Cloudflare + Render ช่วง MVP) อยู่ใน [Deployment plan](docs/deployment.md)
+การ deploy (Cloudflare Workers + Containers) และวิธีย้อนกลับไป Render อยู่ใน [Deployment plan](docs/deployment.md)
 
 ## Backend stack และฐานข้อมูล
 
@@ -162,8 +162,7 @@ API routing ส่ง 503 พร้อม `Retry-After` เมื่อ backend 
 โหมดนี้สร้าง config ชั่วคราวใน `.wrangler/` ที่ Git ignore และไม่เปลี่ยน production configuration
 หากจะใช้ WSL ให้ติดตั้ง Node/pnpm/Go และ dependencies ในสภาพแวดล้อม Linux แยกจาก Windows
 
-ยังไม่ได้สร้างบริการ Cloudflare, Neon, domain หรือ secrets ใด ๆ
-Cloudflare Containers สำหรับ deploy จริงต้องใช้ Workers Paid plan ช่วง MVP จึงวาง Go บน Render ดู [Deployment plan](docs/deployment.md)
+Deploy จริงใช้ Workers Paid และต้องเปิด Docker ในเครื่อง ขั้นตอนอยู่ใน [Deployment plan](docs/deployment.md)
 
 ## การตรวจรับ
 
