@@ -1,6 +1,6 @@
-// Workers Free: static web + /api/* forwarded to API_ORIGIN (Go on Render).
-// Set API_ORIGIN as a var and GATEWAY_SECRET with `wrangler secret put`.
-// Paid Containers setup lives in wrangler.containers.jsonc. See docs/deployment.md.
+// Rollback only: static web + /api/* forwarded to API_ORIGIN (Go on Render Free).
+// Needs the GATEWAY_SECRET Worker secret. Production uses wrangler.containers.jsonc.
+// See docs/deployment.md.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "infu-foundry",

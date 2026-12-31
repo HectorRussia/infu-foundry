@@ -1,5 +1,6 @@
-// Workers Paid only: runs Go in a Cloudflare Container. See docs/deployment.md.
-// Keep in sync with wrangler.jsonc apart from the container bindings.
+// Production (Workers Paid): static web + /api/* to Go in a Cloudflare Container.
+// Deploying builds the image, so Docker must be running. See docs/deployment.md.
+// Keep in sync with wrangler.jsonc (Render rollback) apart from the backend settings.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "infu-foundry",
@@ -13,12 +14,21 @@
     "not_found_handling": "404-page",
     "run_worker_first": ["/api", "/api/*"],
   },
+  // Not secret: both already appear in every presigned R2 URL.
+  "vars": {
+    "R2_ACCOUNT_ID": "340315e566b703903b66380481d479eb",
+    "R2_BUCKET": "infu-media-prod",
+  },
+  // Set with `wrangler secret put`; a deploy fails when one is missing.
+  "secrets": { "required": ["DATABASE_URL", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"] },
   "containers": [
     {
       "class_name": "Backend",
       "image": "../api/Dockerfile",
       "max_instances": 1,
       "instance_type": "lite",
+      // Near Neon (AWS Singapore).
+      "constraints": { "regions": ["APAC"] },
     },
   ],
   "durable_objects": {
