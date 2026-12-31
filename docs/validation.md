@@ -1,5 +1,12 @@
 # Validation — 31 December 2026
 
+## Next.js 16.4.6
+
+- `next` and `eslint-config-next` go from 16.4.3 to 16.4.6, the last 16.4 patch. `pnpm audit --prod` no longer lists the 7 moderate `next` advisories. Two moderate `semver` advisories remain, through `sharp` and `@babel/core` inside `next`. The site is a static export, so neither package runs in production
+- `next build` no longer stops on its security notice: it passed twice in a row. Every step of `pnpm check` and `pnpm build` passed on Windows (web 12/12, MCP 10/10, gateway 11/11, Go)
+- Browser, the built site against a local mock API (not Neon): sign-in, category filter, opening and saving a content, move to trash with the confirm dialog, restore, client navigation without a full reload, the editor at 375px, and the 404 page. No console error other than the expected 401 before sign-in
+- Not verified: production Neon, covers and videos, a physical phone, and any deploy
+
 ## Go API on Cloudflare Containers
 
 - Why: since 2026-11-14 Render Free answered Worker requests with 429, either `x-render-routing: hibernate-rate-limited` while asleep or `Cf-Mitigated: challenge`, sometimes with the API awake. The Go API was not the source
@@ -10,7 +17,8 @@
 - Deployed to production on 2026-12-31 from this branch, in two steps: secrets and the container first with `/api/*` still on Render, then the switch once `wrangler containers list` said `ready`. Health answered 200 every time it was checked in between
 - On the production URL after the switch, with no Render header on any response: first container start 2.6 s, health and unauthenticated calls about 0.1 s, `/auth/me`, `/contents`, `/trash` and `/media` → 401, an unknown path → 404, a login with an unknown account → 401 in 0.4 s, ten parallel calls all answered within 0.4 s
 - The user signed in on production and confirmed that the library, covers, videos and saving work
-- Not verified: how long a wake-up takes after the container sleeps, `deploy:render` after the switch, the bill, and whether the 429 stays away over days of real use
+- After 14 idle minutes the first health call took 3.8 s, the next two 0.1 s
+- Not verified: `deploy:render` after the switch, the bill, and whether the 429 stays away over days of real use
 
 # Validation — 30 December 2026
 
