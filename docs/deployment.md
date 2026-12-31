@@ -1,7 +1,6 @@
 # Deployment plan — Infu Foundry
 
-สถานะ: **กำลังย้าย Go จาก Render Free ไป Cloudflare Containers** (Workers Paid เปิดแล้ว 2026-12-31)
-Config และ docs ในเอกสารนี้เป็นปลายทางของการย้าย ผล deploy จริงดูที่หัวข้อบนสุดของ [Validation](validation.md)
+สถานะ: **Go ย้ายจาก Render Free มา Cloudflare Containers แล้ว** (2026-12-31, Workers Paid) ผลทดสอบอยู่ใน [Validation](validation.md)
 เว็บ: https://infu-foundry.ponkrit-wo.workers.dev
 
 ## สรุปการตัดสินใจ
@@ -96,14 +95,15 @@ pnpm deploy:cloudflare                                    # build เว็บ +
 - Go จึงเขียน log เตือนว่าไม่มี `GATEWAY_SECRET` ตอนเริ่ม ใน Container ไม่ใช่ปัญหาเพราะไม่มี URL สาธารณะ
 - Container อ่านค่าตอน start เท่านั้น เปลี่ยน secret แล้วมีผลเมื่อ container เริ่มใหม่
 
-### ย้ายครั้งแรกโดยไม่ให้เว็บหยุด
+### วิธีที่ใช้ย้ายครั้งแรกโดยไม่ให้เว็บหยุด
 
-Cloudflare แจ้งว่า deploy ครั้งแรกต้องรอหลายนาทีกว่า container จะพร้อม จึงแบ่งเป็นสองจังหวะ
+ข้อ 1–3 ทำแล้ว 2026-12-31 เก็บไว้ใช้ถ้าต้องสร้าง container application ใหม่
 
 1. ตั้ง secret 3 ตัวข้างบน (Worker เดิมยังไม่ใช้ค่าเหล่านี้)
 2. Deploy โดยยังส่ง `/api/*` ไป Render ระหว่างที่ Cloudflare เตรียม image:
    `wrangler deploy --config wrangler.containers.jsonc --var API_ORIGIN:https://infu-foundry-api.onrender.com`
 3. ดู `wrangler containers list` จนพร้อม แล้ว `pnpm deploy:cloudflare` เพื่อตัดมาใช้ Container
+   (รอบจริงขึ้น `ready` ภายในไม่กี่นาที; `wrangler containers info` พิมพ์ผลแล้วค้าง กด Ctrl+C ได้)
 4. ตรวจ `/api/v1/health`, login, คลังเนื้อหา, วิดีโอ และปลุกหลังหลับเกิน 10 นาทีผ่านโดเมนจริง
 5. เปิด Render ทิ้งไว้จนใช้จริงได้ราว 1–2 สัปดาห์ แล้วค่อยลบพร้อม `render.yaml`
 
@@ -116,6 +116,7 @@ pnpm --filter @infu-foundry/gateway run deploy:render
 
 - ใช้ `apps/gateway/wrangler.jsonc` ซึ่งตั้ง `API_ORIGIN` และใช้ Worker secret `GATEWAY_SECRET` ที่มีอยู่แล้ว
   Worker แนบ `X-Gateway-Secret` ทุก request และ Go บน Render ตอบ 404 ถ้าไม่ตรง (ยกเว้น health)
+- ยังไม่เคยรัน `deploy:render` หลังย้าย ถ้าไม่ผ่าน ใช้คำสั่งในข้อ 2 ของการย้ายครั้งแรก ซึ่งใช้จริงแล้วแต่ต้องเปิด Docker
 - ข้อมูลไม่หาย เพราะทั้งสองที่ใช้ Neon และ R2 ก้อนเดียวกัน แต่ปัญหา 429 จะกลับมา
   ปลุกได้โดยเปิด https://infu-foundry-api.onrender.com/api/v1/health ใน browser
 - ระหว่างที่ service ยังอยู่ Render ยัง deploy เองเมื่อ `apps/api/**` เข้า `main`
@@ -123,6 +124,6 @@ pnpm --filter @infu-foundry/gateway run deploy:render
 
 ## ข้อจำกัดที่ยอมรับ
 
-- หลังหลับ request แรกช้า: ทดสอบ image ด้วย CPU 1/16 ในเครื่อง Go พร้อมใน ~5 วินาที ไม่รวมเวลา Cloudflare เริ่ม container
-- Login ใช้ bcrypt จึงราว 2.7 วินาทีบน `lite` (~0.6 วินาทีบน `basic`) แต่ session อยู่ 30 วัน จึงเลือก `lite`
+- หลังหลับ request แรกช้า: container เริ่มครั้งแรกบน production ใช้ 2.6 วินาที ยังไม่ได้วัดการปลุกหลังหลับ
+- Login ใช้ bcrypt: จำลอง `lite` ในเครื่องได้ราว 2.7 วินาที แต่บน Cloudflare วัดได้ 0.4 วินาที จึงใช้ `lite` ต่อ
 - ตัวนับ login ผิดเก็บในหน่วยความจำ จึงเริ่มนับใหม่เมื่อ container หลับ

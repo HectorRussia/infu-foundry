@@ -7,7 +7,10 @@
 - Gateway tests: only the settings the Go API reads reach the container, the Containers config supplies all of them and has no `API_ORIGIN`, and both configs serve the same Worker
 - The image (`linux/amd64`, 68 MB) run locally in Docker with `lite` limits (1/16 vCPU, 256 MB) and only the variables the Worker passes: healthy after 5.1 s, Neon and R2 configured, `/auth/me`, `/contents` and `/trash` → 401 without a session, a wrong login → 401 in about 2.7 s (0.6 s at 1/4 vCPU), 4 MiB memory, SIGTERM stops it in 0.6 s. Read-only: no session or content was created
 - Every step of `pnpm check` and `pnpm build` passed on Windows. `next build` stopped twice on its own security notice and passed when rerun: `pnpm audit` lists 7 moderate advisories for next 16.4.3, patched in 16.4.5. Not upgraded here
-- Not verified: any deploy, the container on Cloudflare, its real cold start, login or videos through it, a browser click-through, and the bill
+- Deployed to production on 2026-12-31 from this branch, in two steps: secrets and the container first with `/api/*` still on Render, then the switch once `wrangler containers list` said `ready`. Health answered 200 every time it was checked in between
+- On the production URL after the switch, with no Render header on any response: first container start 2.6 s, health and unauthenticated calls about 0.1 s, `/auth/me`, `/contents`, `/trash` and `/media` → 401, an unknown path → 404, a login with an unknown account → 401 in 0.4 s, ten parallel calls all answered within 0.4 s
+- The user signed in on production and confirmed that the library, covers, videos and saving work
+- Not verified: how long a wake-up takes after the container sleeps, `deploy:render` after the switch, the bill, and whether the 429 stays away over days of real use
 
 # Validation — 31 October 2026
 
