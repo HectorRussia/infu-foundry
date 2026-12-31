@@ -12,6 +12,19 @@
 - The user signed in on production and confirmed that the library, covers, videos and saving work
 - Not verified: how long a wake-up takes after the container sleeps, `deploy:render` after the switch, the bill, and whether the 429 stays away over days of real use
 
+# Validation — 30 December 2026
+
+## Local MCP server
+
+- `apps/mcp` is a stdio MCP server without dependencies. It is a client of the existing API, so the API, the database, the web app and `contracts/openapi.yaml` are unchanged
+- Tools: `save_project`, `list_contents`, `get_content`, `list_categories`. None deletes a content or a video. An update replaces the title, body, category or cover that was sent and adds the video
+- `login.mjs` is run by a person. It stores the 30-day session in the home folder and never the password. The session is sent only to the site that issued it, not to R2, and never over plain http outside localhost
+- A `.md` post is saved as plain text, the way the library shows it. Results carry a notice in the last 5 days of the session
+- 10 tests drive the real server and the login command against a fake API and a fake R2 (`pnpm --filter @infu-foundry/mcp check`, now part of `pnpm check`). A real 175 MB video and its cover reached the fake R2 byte for byte
+- Every part of `pnpm check` passed. `pnpm build` passed on the second run: in the first, Next.js 16.4.3 stopped after generating the pages and reported a known security vulnerability in that version. The version is unchanged here
+- Live API: sign-in, `list_contents`, `list_categories` and `get_content` work
+- Not verified: a save against the live API and real R2, and any deploy
+
 # Validation — 31 October 2026
 
 ## Confirm dialog follow-up

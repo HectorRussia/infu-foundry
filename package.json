@@ -16,7 +16,7 @@
     "db:down": "node scripts/api.mjs migrate down",
     "db:create-user": "node scripts/api.mjs create-user",
     "format": "prettier --write .",
-    "check": "pnpm --filter @infu-foundry/web check && pnpm --filter @infu-foundry/gateway check && node scripts/api.mjs check",
+    "check": "pnpm --filter @infu-foundry/web check && pnpm --filter @infu-foundry/gateway check && pnpm --filter @infu-foundry/mcp check && node scripts/api.mjs check",
     "build": "pnpm --filter @infu-foundry/web build && node scripts/api.mjs build && pnpm --filter @infu-foundry/gateway build",
     "preview:cloudflare": "pnpm --filter @infu-foundry/web build && pnpm --filter @infu-foundry/gateway preview:containers",
     "deploy:cloudflare": "pnpm --filter @infu-foundry/web build && pnpm --filter @infu-foundry/gateway run deploy",

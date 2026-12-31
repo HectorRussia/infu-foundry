@@ -51,6 +51,11 @@ Gateway ทำ routing และ Container lifecycle เท่านั้น
 - `GET /api/v1/health` เป็น liveness check ไม่ตรวจ database และไม่เปิดเผย secrets
 - Logging บันทึก method/path/status/duration ไม่บันทึก request body, cookies หรือ query parameters
 
+## MCP ในเครื่อง
+
+`apps/mcp` เป็น client ของ API เหมือนหน้าเว็บ รันในเครื่องผู้ใช้ผ่าน stdio ไม่ถูก deploy และไม่ต่อ Neon หรือ R2 ด้วย key โดยตรง
+ไฟล์ขึ้น R2 ผ่าน presigned URL ที่ Go ออกให้ session อยู่ในโฟลเดอร์ home ของผู้ใช้ วิธีใช้อยู่ใน [README](../README.md)
+
 ## Local development กับ production
 
 Local development เรียกเว็บ port 3000 และ Go port 8080 จึงอนุญาต CORS เฉพาะ `http://localhost:3000`
@@ -106,7 +111,7 @@ Runner ติดตั้ง Node.js 24 (ตาม `engines`), pnpm 10.32.1 จ�
 cache ของ pnpm store และ Go modules เปิดอยู่
 
 ลำดับคำสั่งคือ `pnpm install --frozen-lockfile` แล้ว `pnpm check`
-(ESLint, TypeScript, gateway tests, `go vet`, Go tests) แล้ว `pnpm build`
+(ESLint, TypeScript, gateway tests, MCP tests, `go vet`, Go tests) แล้ว `pnpm build`
 (static export, Go binaries, `wrangler deploy --dry-run` ด้วย config ของ Containers โดยไม่ build image)
 workflow ไม่มี secret และไม่รันคำสั่งที่ต้องใช้ Cloudflare, Neon หรือ R2
 (`db:*`, `deploy:cloudflare`, preview) CI ไม่ deploy
