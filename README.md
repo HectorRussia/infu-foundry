@@ -30,7 +30,7 @@ pnpm dev
 | `pnpm dev`                | Build และรัน Go พร้อม Next.js dev server                                                 |
 | `pnpm dev:web`            | รัน frontend อย่างเดียว                                                                  |
 | `pnpm dev:api`            | Build และรัน Go อย่างเดียว                                                               |
-| `pnpm check`              | ESLint, TypeScript, Go vet และ Go tests                                                  |
+| `pnpm check`              | ESLint, TypeScript, MCP tests, Go vet และ Go tests                                       |
 | `pnpm build`              | Export หน้าเว็บ, build Go binary และ bundle Worker แบบ dry-run                           |
 | `pnpm preview:cloudflare` | Build เว็บและรัน Workers + Container ในเครื่องที่ port 8787                              |
 | `pnpm preview:assets`     | ตรวจ Worker/static assets บน Windows โดยไม่รัน Container; API จะแสดงว่าเชื่อมต่อไม่ได้   |
@@ -76,6 +76,7 @@ Editor บันทึกลง Neon ผ่าน Go API เมื่อกด�
 apps/web/         Next.js static frontend
 apps/api/         Go HTTP server และ Dockerfile
 apps/gateway/     Cloudflare Worker, Container lifecycle และ static asset routing
+apps/mcp/         MCP server ในเครื่อง ให้ Claude บันทึกงานที่เสร็จแล้วลงคลังเนื้อหา
 contracts/       OpenAPI ของ endpoint ที่ทำจริงแล้ว
 docs/            ข้อตกลงสถาปัตยกรรมและผลตรวจรับ
 scripts/         Node.js scripts สำหรับ Windows/macOS/Linux
@@ -87,6 +88,32 @@ CLAUDE.md        สารบัญกติกาสำหรับ AI agents (
 
 อ่านรายละเอียดและข้อตกลงรอบถัดไปใน [Architecture](docs/architecture.md)
 การ deploy (Cloudflare Workers + Containers) และวิธีย้อนกลับไป Render อยู่ใน [Deployment plan](docs/deployment.md)
+
+## MCP: บันทึกงานลงคลังจาก Claude
+
+`apps/mcp` เป็น MCP server แบบ stdio ที่รันในเครื่อง เรียก API เดียวกับหน้าเว็บด้วย session ของผู้ใช้
+ไม่ต้องติดตั้ง package เพิ่ม ไม่ใช้ key ของ Neon หรือ R2 และไม่มีเครื่องมือลบเนื้อหา
+
+1. เข้าสู่ระบบครั้งแรก และทำซ้ำเมื่อ session ครบ 30 วัน: `node apps/mcp/login.mjs`
+   รหัสผ่านไม่ถูกเก็บ มีเพียง session ใน `~/.infu-foundry/session.json` นอก repo (ถือเป็นความลับ)
+2. ในโปรเจกต์ที่ทำคลิป ใส่ `.mcp.json` แล้วเปิด session ใหม่และกดอนุญาต
+
+```json
+{
+  "mcpServers": {
+    "infu-foundry": { "command": "node", "args": ["E:/infu_system/apps/mcp/server.mjs"] }
+  }
+}
+```
+
+| เครื่องมือ        | หน้าที่                                                                     |
+| ----------------- | --------------------------------------------------------------------------- |
+| `save_project`    | บันทึกหัวข้อ ข้อความโพสต์ ภาพปก และวิดีโอในครั้งเดียว ชื่อซ้ำจะไม่สร้างใหม่ |
+| `list_contents`   | ดูรายการเนื้อหา กรองด้วยคำในหัวข้อได้                                       |
+| `get_content`     | อ่านข้อความเต็มและรายชื่อวิดีโอของเนื้อหาหนึ่งรายการ                        |
+| `list_categories` | ดูหมวดหมู่                                                                  |
+
+ค่าเริ่มต้นชี้ไปเว็บจริง ตั้ง `INFU_URL=http://localhost:8080` เพื่อใช้ API ในเครื่อง (ยังเป็นฐานข้อมูล Neon เดียวกับของจริง)
 
 ## Backend stack และฐานข้อมูล
 

@@ -89,7 +89,7 @@ export async function login(email, password, site = siteURL()) {
   return response.json();
 }
 
-// wake waits for the free Render host, which sleeps when idle. Only this harmless GET is
+// wake waits for the API container, which sleeps when idle. Only this harmless GET is
 // repeated; a write is never retried, so it cannot create a content twice.
 export async function wake(site, { timeout = 120_000, pause = 3_000 } = {}) {
   const until = Date.now() + timeout;
