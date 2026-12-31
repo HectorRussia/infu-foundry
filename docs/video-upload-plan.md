@@ -73,7 +73,7 @@ CREATE TABLE media (
 ## ขั้นตอน
 
 0. **ตั้งค่า R2** — เปิด R2, สร้าง bucket dev/prod, CORS (PUT/GET จาก production และ localhost:3000),
-   R2 API token จำกัดเฉพาะ 2 bucket; เก็บ key ใน `apps/api/.env` และ Render env เท่านั้น
+   R2 API token จำกัดเฉพาะ 2 bucket; เก็บ key ใน `apps/api/.env`, Worker secret และ Render env เท่านั้น
 1. **Migration `media`** — รีวิว SQL ก่อน `db:up`
 2. **Go API** — S3 SDK (R2 รองรับ S3 API) และ endpoints:
    `POST /contents/:id/media`, `POST /media/:id/complete`, `GET /contents/:id/media` (แยก endpoint แทนการรวมใน `GET /contents/:id`),

@@ -1,15 +1,15 @@
 import { Container, getContainer } from '@cloudflare/containers';
+import { containerEnv, type ApiEnv } from './container-env';
 import { forwardToOrigin } from './origin';
 import { routeRequest } from './router';
 
-interface Env {
+interface Env extends ApiEnv {
   ASSETS: Fetcher;
-  // Free plan: Go runs elsewhere (Render) and /api/* is forwarded to API_ORIGIN.
+  // Production: Go runs in the container bound by wrangler.containers.jsonc.
+  BACKEND?: DurableObjectNamespace<Backend>;
+  // Rollback (wrangler.jsonc): /api/* is forwarded to Go on Render instead.
   API_ORIGIN?: string;
   GATEWAY_SECRET?: string;
-  // Workers Paid: only bound by wrangler.containers.jsonc.
-  BACKEND?: DurableObjectNamespace<Backend>;
-  DATABASE_URL?: string;
 }
 
 function backendFor(env: Env) {
@@ -20,21 +20,20 @@ function backendFor(env: Env) {
   };
 }
 
+// Covers a cold container start plus Neon waking up, since Go connects before listening.
+const COLD_START_TIMEOUT_MS = 30_000;
+
 export class Backend extends Container<Env> {
   defaultPort = 8080;
   sleepAfter = '10m';
-  envVars = {
-    APP_ENV: 'production',
-    PORT: '8080',
-    ...(this.env.DATABASE_URL ? { DATABASE_URL: this.env.DATABASE_URL } : {}),
-  };
+  envVars = containerEnv(this.env);
 
   override async fetch(request: Request): Promise<Response> {
     // containerFetch starts the container and waits for the port to become ready.
     // A real health response is checked before forwarding the original request.
     const health = await this.containerFetch(
       new Request('http://container/api/v1/health', {
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(COLD_START_TIMEOUT_MS),
       }),
     );
     const healthy = health.ok;

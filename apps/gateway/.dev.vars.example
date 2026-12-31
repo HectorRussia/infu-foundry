@@ -2,3 +2,5 @@
 # Keep future secrets in .dev.vars (ignored by Git), never in NEXT_PUBLIC_*.
 # Optional: forwarded server-side to the Go Container when configured.
 # DATABASE_URL=postgresql://user:password@your-host/dbname?sslmode=require
+# R2_ACCESS_KEY_ID=
+# R2_SECRET_ACCESS_KEY=
